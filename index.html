@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4f6f5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="下課接力">
+<link rel="apple-touch-icon" href="icon.png">
+<title>下課接力</title>
+<meta name="claude:search" content="下課接力：大學下課尖峰的 YouBike 調度接單 App 示範。看路線上各站可借、可還的車數，接單把車從滿站騎到缺車的站，送達領獎金和運動點數，點數可以換獎品。綠色手機介面，底部有地圖、任務、點數、我的四個分頁，像外送接單 App。">
+<style>
+:root { --g:#17a05d; --g2:#0f7d47; --gs:#e7f6ee; --red:#e5484d; --org:#f08c00; --pur:#6e56cf; --off:#98a2a0;
+  --bg:#f4f6f5; --card:#fff; --tx:#1b2220; --mu:#66706c; --ln:#e2e7e4; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--tx); -webkit-text-size-adjust: 100%;
+  font: 16px/1.5 -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid #7cc8a0; outline-offset: 2px; }
+.app { max-width: 440px; margin: 0 auto; min-height: 100dvh; padding: calc(12px + env(safe-area-inset-top)) 16px calc(88px + env(safe-area-inset-bottom)); }
+h1 { font-size: 26px; margin: 6px 0 14px; }
+h2 { font-size: 18px; margin: 22px 0 10px; }
+p { margin: 6px 0; }
+.card { background: var(--card); border-radius: 18px; padding: 16px; margin-bottom: 12px; box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 4px 16px rgba(0,0,0,.04); }
+.row { display: flex; align-items: center; gap: 8px; } .between { justify-content: space-between; }
+.muted { color: var(--mu); } .small { font-size: 14px; } .center { text-align: center; } .green { color: var(--g2); }
+.primary { display: block; width: 100%; border: 0; border-radius: 16px; background: var(--g); color: #fff; font-size: 18px; font-weight: 700; padding: 15px; margin: 14px 0 8px; }
+.primary:active { background: var(--g2); }
+.primary.del { background: var(--red); } .primary.del:active { background: #c62f34; }
+.ghost { display: block; width: 100%; background: none; border: 1px solid var(--ln); border-radius: 16px; padding: 13px; color: var(--mu); margin: 8px 0; }
+.danger { color: var(--red); }
+
+.top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.brand { display: flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 800; }
+.brand svg { width: 38px; height: 38px; }
+.chip { background: #fff; border-radius: 999px; padding: 6px 12px; font-weight: 700; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.banner { width: 100%; border: 0; border-radius: 16px; background: #fff3e0; color: #8a4b00; font-weight: 700; padding: 13px 14px; margin-bottom: 12px; display: flex; justify-content: space-between; text-align: left; }
+.pill { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 4px 10px; font-size: 13px; font-weight: 700; }
+.pill.live { background: var(--gs); color: var(--g2); } .pill.live i { width: 8px; height: 8px; border-radius: 50%; background: var(--g); }
+.pill.demo { background: #fdecec; color: var(--red); }
+.pill.green { background: var(--gs); color: var(--g2); }
+.warn { color: #a85600; font-size: 14px; }
+
+.route { list-style: none; margin: 12px 0 4px; padding: 0; position: relative; }
+.route::before { content: ""; position: absolute; left: 21px; top: 24px; bottom: 24px; border-left: 3px dotted #b8c8bf; }
+.stop { position: relative; display: flex; align-items: center; gap: 12px; padding: 7px 0; }
+.dot { width: 44px; height: 44px; flex: none; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 17px; background: var(--g); box-shadow: 0 0 0 4px #fff; z-index: 1; }
+.empty .dot { background: var(--red); } .low .dot { background: var(--org); } .full .dot { background: var(--pur); } .off .dot { background: var(--off); }
+.grow { flex: 1; min-width: 0; } .grow b { display: block; } .grow small { color: var(--mu); }
+.tag { font-size: 13px; font-weight: 700; padding: 3px 9px; border-radius: 8px; white-space: nowrap; }
+.tag.empty { color: #c62f34; background: #fdecec; } .tag.low { color: #9a5200; background: #fff3e0; } .tag.full { color: var(--pur); background: #efebfb; }
+.tag.ok { color: var(--g2); background: var(--gs); } .tag.off { color: var(--mu); background: #eef0ef; }
+.gap { padding: 4px 0 4px 58px; color: var(--mu); font-size: 13px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--mu); margin-top: 6px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; }
+
+.task { display: block; width: 100%; text-align: left; border: 0; }
+.money { font-size: 26px; font-weight: 800; }
+.trip { display: flex; align-items: center; gap: 8px; margin: 6px 0; font-weight: 600; }
+.trip .tag { min-width: 52px; text-align: center; }
+
+.sheet { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: flex; align-items: flex-end; justify-content: center; z-index: 10; }
+.sheet[hidden] { display: none; }
+.panel { position: relative; background: var(--bg); width: 100%; max-width: 440px; max-height: 92dvh; overflow: auto; border-radius: 24px 24px 0 0; padding: 22px 16px calc(18px + env(safe-area-inset-bottom)); }
+.close { position: absolute; right: 12px; top: 12px; width: 40px; height: 40px; border: 0; border-radius: 50%; background: #fff; font-size: 22px; line-height: 1; }
+.big { font-size: 64px; font-weight: 800; line-height: 1.1; margin: 0; } .big small { font-size: 24px; margin-right: 4px; }
+.leg { display: flex; align-items: center; gap: 12px; padding: 6px 0; }
+.leg small { display: block; color: var(--mu); font-size: 13px; }
+.ring, .square { width: 16px; height: 16px; flex: none; }
+.ring { border: 4px solid var(--g); border-radius: 50%; } .square { background: var(--tx); border-radius: 4px; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+.stats > div { background: #fff; border-radius: 14px; padding: 10px; }
+.stats small { display: block; color: var(--mu); font-size: 12px; } .stats b { font-size: 17px; }
+.check { width: 88px; height: 88px; border-radius: 50%; background: var(--g); display: grid; place-items: center; margin: 8px auto 12px; box-shadow: 0 0 0 12px var(--gs); }
+.split { display: grid; grid-template-columns: 1fr 1fr; text-align: center; }
+.split small { color: var(--mu); } .split b { display: block; font-size: 30px; }
+.code { font: 800 34px/1.2 ui-monospace, Menlo, monospace; letter-spacing: 4px; margin: 8px 0; }
+
+.hero { background: linear-gradient(135deg, #1aa866, #0f7d47); color: #fff; }
+.hero b { display: block; font-size: 48px; line-height: 1.1; } .hero b small { font-size: 18px; }
+.bar { height: 12px; background: #e6ece9; border-radius: 99px; overflow: hidden; margin: 10px 0 6px; }
+.bar i { display: block; height: 100%; background: var(--g); border-radius: 99px; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.reward { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; border: 0; text-align: left; }
+.reward .icon { font-size: 30px; } .reward small { color: var(--g2); font-weight: 700; }
+.reward[aria-disabled="true"] { opacity: .5; }
+
+.switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.switch-row small { display: block; color: var(--mu); }
+input[role="switch"] { appearance: none; -webkit-appearance: none; width: 52px; height: 32px; flex: none; margin: 0; border-radius: 99px; background: #d5dbd8; position: relative; transition: background .2s; }
+input[role="switch"]::after { content: ""; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .2s; }
+input[role="switch"]:checked { background: var(--g); } input[role="switch"]:checked::after { transform: translateX(20px); }
+.rec { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--ln); }
+.rec:last-child { border-bottom: 0; } .nw { white-space: nowrap; } .rec small { display: block; color: var(--mu); }
+
+.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; background: rgba(255,255,255,.96); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-top: 1px solid var(--ln); padding-bottom: env(safe-area-inset-bottom); }
+.tabs div { display: flex; max-width: 440px; margin: 0 auto; }
+.tabs button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; border: 0; background: none; padding: 8px 0 10px; color: var(--mu); font-size: 12px; }
+.tabs button[aria-current="page"] { color: var(--g); font-weight: 700; }
+.tabs svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.toast { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 20; width: max-content; max-width: min(90vw, 400px); background: #1b2220; color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 15px; }
+.toast[hidden] { display: none; }
+</style>
+</head>
+<body>
+<main class="app" id="view"></main>
+<nav class="tabs" aria-label="分頁"><div>
+  <button data-act="tab" data-arg="map"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg>地圖</button>
+  <button data-act="tab" data-arg="tasks"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v3H9zM8.5 11h7M8.5 15h5"/></svg>任務</button>
+  <button data-act="tab" data-arg="points"><svg viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>點數</button>
+  <button data-act="tab" data-arg="me"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c1.2-3.6 4.2-5.5 7.5-5.5s6.3 1.9 7.5 5.5"/></svg>我的</button>
+</div></nav>
+<div class="sheet" id="sheet" hidden><div class="panel" id="panel" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="logic.js"></script>
+<script>
+'use strict';
+const R = window.Relay;
+const KEY = 'relay-state-v1', CACHE = 'relay-data-v1';
+const LABEL = { empty: '缺車', low: '車很少', full: '滿站', ok: '正常', off: '暫停' };
+const LOGO = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#17a05d"/><g fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="25" r="5.5"/><circle cx="28" cy="25" r="5.5"/><path d="M12 25l5-9 3 9zM17 16h9l-6 9M26 16l2 9M26 16l-1-4h3M15 15h4"/></g></svg>';
+const CHECK = '<svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
+let state = load();
+let live = loadCache();
+let tab = 'map';
+let shown = [];
+
+function load() {
+  try { return { ...R.newState(), ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return R.newState(); }
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} } // 無痕或內嵌頁可能不給存，照樣能用
+function loadCache() {
+  try { const c = JSON.parse(localStorage.getItem(CACHE) || 'null'); if (c && Array.isArray(c.stations)) return { ...c, error: '' }; } catch {}
+  return { stations: [], time: '', error: '' };
+}
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const hm = d => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+const stations = () => state.demo ? R.demoStations() : live.stations;
+
+async function refresh() {
+  try {
+    const res = await fetch(R.DATA_URL, { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const list = R.pick(await res.json());
+    if (!list.length) throw new Error('沒有站點');
+    live = { stations: list, time: list.map(s => s.time).sort().at(-1), error: '' };
+    localStorage.setItem(CACHE, JSON.stringify(live));
+  } catch {
+    live = { ...live, error: live.stations.length ? '抓不到即時資料，先顯示上次的資料' : '抓不到即時資料' };
+  }
+  render();
+}
+
+function render() {
+  document.getElementById('view').innerHTML = { map: viewMap, tasks: viewTasks, points: viewPoints, me: viewMe }[tab]();
+  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.arg === tab ? 'page' : 'false'));
+}
+
+function header() {
+  return `<header class="top"><div class="brand">${LOGO}下課接力</div><span class="chip">★ ${state.points} 點</span></header>`;
+}
+
+function noData() {
+  return `<section class="card"><p>${esc(live.error || '正在抓 YouBike 即時資料…')}</p>
+    <p class="muted small">沒有網路也能先用示範資料看看。</p>
+    <button class="primary" data-act="demo">打開示範模式</button></section>`;
+}
+
+function viewMap() {
+  const list = stations(), now = new Date(), end = R.nextClassEnd(now);
+  shown = R.makeTasks(list, now);
+  const weekend = now.getDay() === 0 || now.getDay() === 6;
+  const peak = end ? `${hm(end)} 下課尖峰` : weekend ? '週末沒課' : '今天的課上完了';
+  if (!list.length) return header() + noData();
+  const stops = list.map((s, i) => {
+    const k = R.status(s);
+    const gap = s.area === 'campus' && list[i + 1] && list[i + 1].area === 'mrt'
+      ? '<li class="gap">至善路 → 中正路，約 2 公里</li>' : '';
+    return `<li class="stop ${k}"><span class="dot">${s.bikes}</span>
+      <div class="grow"><b>${s.name}</b><small>可借 ${s.bikes}｜可還 ${s.docks}</small></div>
+      <span class="tag ${k}">${LABEL[k]}</span></li>${gap}`;
+  }).join('');
+  return `${header()}
+  <button class="banner" data-act="tab" data-arg="tasks"><span>⏰ ${peak}｜${shown.length} 個任務可接</span><span aria-hidden="true">›</span></button>
+  <section class="card">
+    <div class="row between">
+      ${state.demo ? '<span class="pill demo">示範資料，不是現在的車數</span>' : '<span class="pill live"><i></i>串接 YouBike 站點資料</span>'}
+      <span class="muted small">${!state.demo && live.time ? '資料時間 ' + esc(live.time.slice(11, 16)) : ''}</span>
+    </div>
+    ${!state.demo && live.error ? `<p class="warn">${esc(live.error)}</p>` : ''}
+    <ol class="route">${stops}</ol>
+    <div class="legend"><span><i style="background:var(--red)"></i>缺車</span><span><i style="background:var(--org)"></i>車很少</span><span><i style="background:var(--pur)"></i>滿站</span><span><i style="background:var(--g)"></i>正常</span></div>
+  </section>
+  <button class="primary" data-act="tab" data-arg="tasks">查看 ${shown.length} 個任務</button>`;
+}
+
+function viewTasks() {
+  if (state.active) return viewActive();
+  const list = stations();
+  if (!list.length) return '<h1>調度任務</h1>' + noData();
+  shown = R.makeTasks(list, new Date());
+  if (!shown.length) {
+    return `<h1>調度任務</h1><section class="card"><p>現在每一站都有車也有位，沒有任務。</p>
+      <p class="muted small">想看看接單的樣子，可以到「我的」打開示範模式。</p></section>`;
+  }
+  return `<h1>調度任務</h1>${shown.map(t => {
+    const a = R.status(t.from), b = R.status(t.to);
+    return `<button class="card task" data-act="open" data-arg="${t.id}">
+      <div class="row between"><span class="money">NT$${t.reward}</span><span class="pill green">+${t.points} 點</span></div>
+      <div class="trip"><span class="tag ${a}">${LABEL[a]}</span>${t.from.name}</div>
+      <div class="trip"><span class="tag ${b}">${LABEL[b]}</span>${t.to.name}</div>
+      <p class="muted small">還差 ${t.bikes} 台｜約 ${t.km} 公里｜${R.TASK_MINUTES} 分鐘內送到</p></button>`;
+  }).join('')}`;
+}
+
+function viewDetail(t) {
+  const a = R.status(t.from), b = R.status(t.to);
+  return `<button class="close" data-act="close" aria-label="關閉">×</button>
+  <p class="muted center">完成可得</p>
+  <p class="big center"><small>NT$</small>${t.reward}</p>
+  <p class="center"><span class="pill green">+${t.points} 運動點數</span></p>
+  <section class="card">
+    <div class="leg"><i class="ring"></i><div class="grow"><small>起點</small><b>${t.from.name}</b><small>每人騎 1 台</small></div><span class="tag ${a}">${LABEL[a]}</span></div>
+    <div class="leg"><i class="square"></i><div class="grow"><small>終點</small><b>${t.to.name}</b></div><span class="tag ${b}">${LABEL[b]}</span></div>
+  </section>
+  <div class="stats">
+    <div><small>台數</small><b>還差 ${t.bikes} 台</b></div>
+    <div><small>距離</small><b>${t.km} 公里</b><small>騎約 ${t.minutes} 分鐘</small></div>
+    <div><small>限時</small><b>${R.TASK_MINUTES} 分鐘</b><small>${hm(new Date(t.deadline))} 前送到</small></div>
+  </div>
+  <button class="primary" data-act="accept" data-arg="${t.id}">接單</button>
+  <p class="muted center small">正式上線後，這趟車資全免</p>`;
+}
+
+function viewActive() {
+  const { task: t, acceptedAt } = state.active;
+  const mins = Math.max(0, Math.floor((Date.now() - acceptedAt) / 60000));
+  const late = Date.now() > t.deadline;
+  return `<h1>進行中</h1>
+  <section class="card">
+    <p class="muted small">從 ${t.from.name} 借 1 台車</p>
+    <p style="font-size:22px">騎到 <b>${t.to.name}</b> 還車</p>
+    <div class="stats">
+      <div><small>距離</small><b>${t.km} 公里</b></div>
+      <div><small>已經過</small><b>${mins} 分鐘</b></div>
+      <div><small>${late ? '超過時間了' : '送到期限'}</small><b>${hm(new Date(t.deadline))}</b></div>
+    </div>
+    <button class="primary" data-act="arrive">我到了</button>
+    <button class="ghost" data-act="giveup">放棄這單</button>
+    <p class="muted small center">${state.demo ? '示範模式：按「我到了」不會檢查定位' : '按「我到了」會用定位確認你在終點站旁邊'}</p>
+  </section>`;
+}
+
+function viewDone(t, mins, bonus) {
+  return `<div class="center">
+  <div class="check">${CHECK}</div>
+  <h2 style="font-size:30px;margin:6px 0">已送達！</h2>
+  <p class="muted">${t.to.name} 多 1 台車可借</p>
+  <section class="card split"><div><small>已入帳</small><b>NT$${t.reward}</b></div><div><small>運動點數</small><b class="green">+${t.points}</b></div></section>
+  <div class="stats"><div>🚲<b> ${t.km}</b><small>公里</small></div><div>🔥<b> ${R.kcal(t.km)}</b><small>大卡</small></div><div>⏱️<b> ${mins}</b><small>分鐘</small></div></div>
+  ${bonus ? `<p><span class="pill green">本週騎滿 ${R.GOAL_KM} 公里，加碼 +${bonus} 點！</span></p>` : ''}
+  <button class="primary" data-act="go" data-arg="points">查看點數</button></div>`;
+}
+
+function viewPoints() {
+  const now = new Date(), wk = R.weekProgress(state, now);
+  const done = state.bonusWeek === R.weekKey(now);
+  return `<h1>運動點數</h1>
+  <section class="card hero"><small>我的點數</small><b>${state.points}<small> 點</small></b><small>錢包 NT$${state.wallet}</small></section>
+  <section class="card">
+    <div class="row between"><b>本週運動達標</b><span><b>${wk}</b> / ${R.GOAL_KM} 公里</span></div>
+    <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="${R.GOAL_KM}" aria-valuenow="${wk}"><i style="width:${Math.min(100, wk / R.GOAL_KM * 100)}%"></i></div>
+    <p class="green small">${done ? `本週已達標，加碼 +${R.GOAL_BONUS} 點拿到了` : `再騎 ${R.round1(R.GOAL_KM - wk)} 公里，加碼 +${R.GOAL_BONUS} 點`}</p>
+  </section>
+  <h2>兌換獎勵</h2>
+  <div class="grid">${R.REWARDS.map(r => `<button class="card reward" data-act="redeem" data-arg="${r.id}" aria-disabled="${state.points < r.cost}">
+    <span class="icon" aria-hidden="true">${r.icon}</span><b>${r.name}</b><small>${r.cost} 點${r.id === 'lottery' ? ' / 次' : ''}</small></button>`).join('')}</div>
+  <p class="muted small center" style="margin-top:16px">經費構想：運動部合作＋東吳募款</p>`;
+}
+
+function viewMe() {
+  const day = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${hm(d)}`; };
+  return `<h1>我的</h1>
+  <section class="card split"><div><small>錢包</small><b>NT$${state.wallet}</b></div><div><small>點數</small><b>${state.points}</b></div></section>
+  <section class="card"><label class="switch-row"><span><b>示範模式</b><small>用模擬的下課尖峰，送達時也不檢查定位。上台展示用。</small></span>
+    <input type="checkbox" role="switch" id="demo" ${state.demo ? 'checked' : ''}></label></section>
+  <h2>騎乘紀錄</h2>
+  <section class="card">${state.history.length ? state.history.map(h => `<div class="rec"><span><span class="nw">${h.from}</span> → <span class="nw">${h.to}</span><small>${day(h.time)}｜${h.km} 公里</small></span><b class="green">+NT$${h.reward}</b></div>`).join('') : '<p class="muted">還沒有紀錄</p>'}</section>
+  <h2>兌換紀錄</h2>
+  <section class="card">${state.vouchers.length ? state.vouchers.map(v => `<div class="rec"><span>${v.icon || ''} ${v.name}<small>${day(v.time)}｜兌換碼 ${v.code}</small></span><b>−${v.cost} 點</b></div>`).join('') : '<p class="muted">還沒有兌換</p>'}</section>
+  <button class="ghost danger" data-act="reset">清除所有紀錄</button>
+  <p class="muted small">資料來源：臺北市 YouBike 2.0 即時資料，每分鐘更新。錢和獎品都是示範，不會真的發；紀錄只存在這支手機。<br>人本交通課期末報告，學生自製，不是官方 App。</p>`;
+}
+
+function openSheet(html) { document.getElementById('panel').innerHTML = html; document.getElementById('sheet').hidden = false; }
+function closeSheet() { document.getElementById('sheet').hidden = true; }
+// 內嵌頁（例如 Claude 的預覽頁）會擋掉 confirm()，所以確認框自己畫
+let pending = null;
+function ask(msg, yes, run, del) {
+  pending = run;
+  openSheet(`<p style="font-size:18px;font-weight:700;margin:4px 0 8px">${esc(msg)}</p>
+    <button class="primary${del ? ' del' : ''}" data-act="yes">${yes}</button>
+    <button class="ghost" data-act="close">取消</button>`);
+}
+let toastTimer;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, 2800);
+}
+function locate() {
+  return new Promise((ok, no) => {
+    if (!navigator.geolocation) return no(new Error('沒有定位'));
+    const timer = setTimeout(() => no(new Error('逾時')), 15000); // 沒人回答定位權限時也不要一直卡著
+    navigator.geolocation.getCurrentPosition(
+      p => { clearTimeout(timer); ok(p); },
+      e => { clearTimeout(timer); no(e); },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 });
+  });
+}
+let busy = false;
+const code = () => Array.from({ length: 6 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');
+
+const actions = {
+  tab(arg) { tab = arg; render(); scrollTo(0, 0); },
+  go(arg) { closeSheet(); actions.tab(arg); },
+  close: closeSheet,
+  open(id) { const t = shown.find(x => x.id === id); if (t) openSheet(viewDetail(t)); },
+  accept(id) {
+    if (state.active) return toast('先完成手上這一單');
+    const t = shown.find(x => x.id === id);
+    if (!t) return;
+    state.active = { task: t, acceptedAt: Date.now() };
+    save(); closeSheet(); actions.tab('tasks');
+  },
+  yes() { const run = pending; pending = null; closeSheet(); if (run) run(); },
+  demo() { state.demo = true; save(); render(); toast('示範模式開了：地圖改用模擬的下課尖峰'); },
+  giveup() {
+    ask('確定要放棄這一單？', '放棄這單', () => { state.active = null; save(); render(); }, true);
+  },
+  async arrive() {
+    if (!state.active || busy) return;
+    const t = state.active.task;
+    if (!state.demo) {
+      toast('正在確認你的位置…');
+      busy = true;
+      let pos;
+      try { pos = await locate(); } catch { return toast('要允許定位才能確認送達，或到「我的」打開示範模式'); } finally { busy = false; }
+      const d = R.distKm({ lat: pos.coords.latitude, lng: pos.coords.longitude }, t.to);
+      if (d > R.ARRIVE_KM) return toast(`你離${t.to.name}還有 ${Math.round(d * 1000)} 公尺`);
+      if (!state.active) return;
+    }
+    const mins = Math.max(1, Math.round((Date.now() - state.active.acceptedAt) / 60000));
+    const r = R.complete(state, t, new Date());
+    state = r.state; save(); render();
+    openSheet(viewDone(t, mins, r.bonus));
+  },
+  redeem(id) {
+    const reward = R.REWARDS.find(x => x.id === id);
+    if (state.points < reward.cost) return toast(`還差 ${reward.cost - state.points} 點`);
+    ask(`用 ${reward.cost} 點換「${reward.name}」？`, '兌換', () => {
+      const next = R.redeem(state, reward, new Date(), code());
+      if (!next) return;
+      state = next; save(); render();
+      const v = state.vouchers[0];
+      openSheet(`<button class="close" data-act="close" aria-label="關閉">×</button><div class="center">
+        <p style="font-size:56px;margin:8px 0">${v.icon}</p><h2>${v.name} 兌換券</h2>
+        <p class="code">${v.code}</p><p class="muted small">示範用，不能真的兌換</p>
+        <button class="primary" data-act="close">好</button></div>`);
+    });
+  },
+  reset() {
+    ask('清除錢包、點數和所有紀錄？', '清除', () => { state = { ...R.newState(), demo: state.demo }; save(); render(); }, true);
+  },
+};
+
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]');
+  if (el && actions[el.dataset.act]) actions[el.dataset.act](el.dataset.arg);
+  else if (e.target.id === 'sheet') closeSheet();
+});
+document.addEventListener('change', e => {
+  if (e.target.id !== 'demo') return;
+  state.demo = e.target.checked; save();
+  toast(state.demo ? '示範模式開了：地圖改用模擬的下課尖峰' : '示範模式關了：回到即時資料');
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
+setInterval(() => { if (document.visibilityState === 'visible') refresh(); }, 60000);
+
+render();
+refresh();
+</script>
+</body>
+</html>
