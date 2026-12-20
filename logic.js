@@ -25,11 +25,38 @@
     { id: 'soymilk', name: '豆漿', icon: '🥛', cost: 100 },
     { id: 'chicken', name: '雞胸肉', icon: '🍗', cost: 300 },
     { id: 'goods', name: '民生物資', icon: '🧻', cost: 500 },
+    { id: 'transit50', name: '大眾運輸儲值金 NT$50', icon: '🚌', cost: 250 },
+    { id: 'transit100', name: '大眾運輸儲值金 NT$100', icon: '🚇', cost: 500 },
     { id: 'lottery', name: '每月抽獎', icon: '🎁', cost: 50 },
   ];
 
   // 示範用的下課尖峰：學校這頭沒車、捷運站那頭滿站。畫面會標「示範資料」
   const DEMO_BIKES = { '500104061': 5, '500104142': 0, '500104077': 3, '500104107': 58, '500104041': 30 };
+
+  // 吉祥物：等級越高越難遇到（數字是每 100 次裡大約幾次）。圖在 m/<id>.png
+  const TIERS = { 普通: 70, 稀有: 25, 傳說: 5 };
+  const MASCOTS = [
+    { id: 'bell', name: '鈴鈴', tier: '普通', line: '超車前先按一下鈴。' },
+    { id: 'wheel', name: '輪輪', tier: '普通', line: '出發前捏一下輪胎。' },
+    { id: 'light', name: '燈燈', tier: '普通', line: '綠燈再走，黃燈別衝。' },
+    { id: 'zebra', name: '斑斑', tier: '普通', line: '有人過馬路，車要停。' },
+    { id: 'basket', name: '籃籃', tier: '普通', line: '書包放我這，兩手握好。' },
+    { id: 'turtle', name: '帽帽', tier: '稀有', line: '慢慢騎，也會到。' },
+    { id: 'frog', name: '呱呱', tier: '稀有', line: '下雨路滑，早點煞車。' },
+    { id: 'firefly', name: '亮亮', tier: '稀有', line: '天黑就把車燈打開。' },
+    { id: 'dragon', name: '溪溪', tier: '傳說', line: '車跟溪水一樣，會流動才好用。' },
+    { id: 'lion', name: '風風', tier: '傳說', line: '遇到我，今天一路順風。' },
+  ];
+  const MAX_LEVEL = 5;      // 遇到同一隻會升級，最高幾級
+  const RIDE_PACE = 0.4;    // 騎 1 公里當走 0.4 公里算，才不會一趟遇到一大堆
+  const QUESTS = [
+    { id: 'walk', name: '走路 1 公里', goal: 1, unit: '公里', points: 20 },
+    { id: 'met', name: '遇到 2 隻吉祥物', goal: 2, unit: '隻', points: 20 },
+    { id: 'rides', name: '騎車 1 趟', goal: 1, unit: '趟', points: 30 },
+  ];
+  const INVITE_POINTS = 50; // 輸入好友邀請碼拿到的點數
+  // 0.1 學分要幾小時：借用大學法施行細則第 23 條「授課滿 18 小時 1 學分」。這是報告的構想，東吳還沒有這個制度
+  const CREDIT_HOURS = 1.8;
 
   const round1 = x => Math.round(x * 10) / 10;
 
@@ -105,40 +132,151 @@
     return d;
   }
 
-  // 這週的代號：那週星期一的日期（手機當地時間）
-  function weekKey(date) {
-    const d = new Date(date);
-    d.setHours(0, 0, 0, 0);
-    d.setDate(d.getDate() - (d.getDay() + 6) % 7);
+  // 日期代號（手機當地時間）
+  function dayKey(d) {
     const p = n => String(n).padStart(2, '0');
     return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
   }
 
+  // 這週的代號：那週星期一的日期
+  function weekKey(date) {
+    const d = new Date(date);
+    d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() - (d.getDay() + 6) % 7);
+    return dayKey(d);
+  }
+
+  // 遊戲的資料。遊戲里程只算走路（walkKm）；騎車里程分接單（orderKm）和刷卡（cardKm）。
+  // 舊版沒有這一塊，騎車里程就從以前的騎乘紀錄補回來
+  function newGame(history = []) {
+    return {
+      code: '', invitedBy: '', walkKm: 0, orderKm: round1(history.reduce((sum, h) => sum + h.km, 0)), cardKm: 0, ride: null,
+      day: newDay(''), bag: {}, left: 0.3, creditUsed: 0,
+    };
+  }
+  const newDay = key => ({ key, walk: 0, met: 0, rides: 0, claimed: [] });
+
   function newState() {
-    return { wallet: 0, points: 0, weekKey: '', weekKm: 0, bonusWeek: '', active: null, history: [], vouchers: [], demo: false };
+    return { wallet: 0, points: 0, weekKey: '', weekKm: 0, bonusWeek: '', active: null, history: [], vouchers: [], demo: false, game: newGame() };
   }
 
   function weekProgress(state, now) {
     return state.weekKey === weekKey(now) ? state.weekKm : 0;
   }
 
-  // 送達：入帳、加點數、算這週公里數；剛好騎滿 10 公里那次加碼一次
-  function complete(state, task, now) {
+  // 騎完一趟（接單送達或刷卡還車）：入帳、加點數、算騎車里程；這週剛好騎滿 10 公里那次加碼一次；沿路遇到誰也在這裡算
+  function addRide(state, ride, now, rnd) {
     const wk = weekKey(now);
-    const weekKm = round1(weekProgress(state, now) + task.km);
+    const weekKm = round1(weekProgress(state, now) + ride.km);
     const bonus = weekKm >= GOAL_KM && state.bonusWeek !== wk ? GOAL_BONUS : 0;
-    const record = { time: now.getTime(), from: task.from.name, to: task.to.name, km: task.km, reward: task.reward, points: task.points + bonus };
+    const field = ride.kind === 'card' ? 'cardKm' : 'orderKm';
+    const day = today(state.game, now);
+    const game = { ...state.game, [field]: round1(state.game[field] + ride.km), day: { ...day, rides: day.rides + (ride.km > 0 ? 1 : 0) } };
+    const r = meet(game, ride.km * RIDE_PACE, now, rnd);
     return {
-      bonus,
+      bonus, met: r.met,
       state: {
         ...state,
-        wallet: state.wallet + task.reward,
-        points: state.points + task.points + bonus,
+        wallet: state.wallet + ride.reward,
+        points: state.points + ride.points + bonus,
         weekKey: wk, weekKm,
         bonusWeek: bonus ? wk : state.bonusWeek,
-        active: null,
-        history: [record, ...state.history].slice(0, 50),
+        history: [{ ...ride, time: now.getTime(), points: ride.points + bonus }, ...state.history].slice(0, 50),
+        game: r.game,
       },
+    };
+  }
+
+  // 接單送達。接單的時間當借車、送達的時間當還車
+  function complete(state, task, now, rnd = Math.random) {
+    const start = state.active ? state.active.acceptedAt : now.getTime();
+    return addRide({ ...state, active: null },
+      { kind: 'order', start, from: task.from.name, to: task.to.name, km: task.km, reward: task.reward, points: task.points }, now, rnd);
+  }
+
+  function nearest(here) {
+    return STATIONS.map(station => ({ station, km: distKm(here, station) })).sort((a, b) => a.km - b.km)[0];
+  }
+
+  function borrow(state, station, now) {
+    return { ...state, game: { ...state.game, ride: { sno: station.sno, at: now.getTime() } } };
+  }
+
+  function giveBack(state, station, now, rnd = Math.random) {
+    const { sno, at } = state.game.ride;
+    const from = STATIONS.find(s => s.sno === sno);
+    // shortcut: 借還同一站算 0 公里；正式串接 YouBike 借還紀錄後再用真的里程
+    const km = round1(distKm(from, station) * 1.2);
+    return addRide({ ...state, game: { ...state.game, ride: null } },
+      { kind: 'card', start: at, from: from.name, to: station.name, km, reward: 0, points: 0 }, now, rnd);
+  }
+
+  // 今天的遊戲進度；換日就從 0 開始
+  const today = (game, now) => game.day.key === dayKey(now) ? game.day : newDay(dayKey(now));
+
+  function draw(rnd) {
+    let roll = rnd() * 100;
+    const tier = Object.keys(TIERS).find(t => (roll -= TIERS[t]) < 0);
+    const pool = MASCOTS.filter(m => m.tier === tier);
+    return pool[Math.floor(rnd() * pool.length)].id;
+  }
+
+  // 沿路遇到誰：走滿 left 公里就出現一隻，再隨機決定下一隻在 300–700 公尺外。一次最多 5 隻
+  function meet(game, km, now, rnd) {
+    const met = [], bag = { ...game.bag };
+    let left = game.left - km;
+    while (left <= 0 && met.length < 5) {
+      const id = draw(rnd);
+      met.push(id);
+      bag[id] = (bag[id] || 0) + 1;
+      left += 0.3 + rnd() * 0.4;
+    }
+    const day = today(game, now);
+    return { met, game: { ...game, bag, left: left > 0 ? left : 0.3, day: { ...day, met: day.met + met.length } } };
+  }
+
+  function walk(state, km, now, rnd = Math.random) {
+    const day = today(state.game, now);
+    const r = meet({ ...state.game, walkKm: state.game.walkKm + km, day: { ...day, walk: day.walk + km } }, km, now, rnd);
+    return { met: r.met, state: { ...state, game: r.game } };
+  }
+
+  // 網頁用定位算走了多遠（iPhone 版用手機的計步器）。p = { lat, lng, acc 公尺, t 毫秒 }
+  function walkStep(last, p) {
+    if (p.acc > 50) return { last, km: 0 };                        // 定位太不準，等下一筆
+    if (!last) return { last: p, km: 0 };
+    const km = distKm(last, p), hours = (p.t - last.t) / 3600000;
+    if (km * 1000 < Math.max(15, p.acc)) return { last, km: 0 };   // 可能只是定位在飄
+    if (hours <= 0 || km / hours > 9) return { last: p, km: 0 };   // 比走路快很多：在騎車或坐車，不算
+    return { last: p, km };
+  }
+
+  // 每日任務領點數；還沒做完或領過了回傳 null
+  function claim(state, id, now) {
+    const quest = QUESTS.find(q => q.id === id), day = today(state.game, now);
+    if (!quest || day[id] < quest.goal || day.claimed.includes(id)) return null;
+    return { ...state, points: state.points + quest.points, game: { ...state.game, day: { ...day, claimed: [...day.claimed, id] } } };
+  }
+
+  // 輸入好友的邀請碼；格式不對、自己的、或已經用過就回傳 null
+  function acceptInvite(state, text) {
+    const code = String(text).trim().toUpperCase();
+    if (!/^[A-HJ-NP-Z2-9]{6}$/.test(code) || code === state.game.code || state.game.invitedBy) return null;
+    return { ...state, points: state.points + INVITE_POINTS, game: { ...state.game, invitedBy: code } };
+  }
+
+  // shortcut: 運動時數用公里推（騎車時速 12、走路時速 4），要更準再記實際時間
+  const sportHours = game => (game.orderKm + game.cardKm) / 12 + game.walkKm / 4;
+  const creditLeft = game => sportHours(game) - game.creditUsed;
+
+  // 申請抵 0.1 學分；時數不夠回傳 null（示範模式可以直接試，不扣時數）
+  function applyCredit(state, now, code) {
+    const enough = creditLeft(state.game) >= CREDIT_HOURS;
+    if (!enough && !state.demo) return null;
+    return {
+      ...state,
+      game: { ...state.game, creditUsed: state.game.creditUsed + (enough ? CREDIT_HOURS : 0) },
+      vouchers: [{ time: now.getTime(), name: '抵 0.1 學分', icon: '🎓', cost: 0, code }, ...state.vouchers].slice(0, 50),
     };
   }
 
@@ -164,7 +302,9 @@
 
   const api = {
     DATA_URL, STATIONS, CLASS_ENDS, GOAL_KM, GOAL_BONUS, TASK_MINUTES, ARRIVE_KM, REWARDS,
-    round1, pick, status, distKm, makeTasks, nextClassEnd, weekKey, newState, weekProgress, complete, redeem, demoStations, kcal,
+    TIERS, MASCOTS, MAX_LEVEL, RIDE_PACE, QUESTS, INVITE_POINTS, CREDIT_HOURS,
+    round1, pick, status, distKm, makeTasks, nextClassEnd, weekKey, newState, newGame, weekProgress, complete, redeem, demoStations, kcal,
+    nearest, borrow, giveBack, today, meet, walk, walkStep, claim, acceptInvite, sportHours, creditLeft, applyCredit,
   };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.Relay = api;

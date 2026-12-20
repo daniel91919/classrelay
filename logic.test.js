@@ -78,4 +78,68 @@ assert.equal(R.redeem({ ...R.newState(), points: 40 }, soy, mon1140, 'A1B2C3'), 
 const red = R.redeem({ ...R.newState(), points: 100 }, soy, mon1140, 'A1B2C3');
 assert.deepEqual([red.points, red.vouchers[0].name, red.vouchers[0].code], [0, '豆漿', 'A1B2C3']);
 
+// ---------- 遊戲 ----------
+const rolls = (...v) => () => v.length ? v.shift() : 0;
+const tue = new Date(2026, 11, 15, 9, 0);
+
+// 十隻吉祥物：五隻普通、三隻稀有、兩隻傳說
+assert.equal(new Set(R.MASCOTS.map(m => m.id)).size, 10);
+assert.deepEqual(Object.keys(R.TIERS).map(t => R.MASCOTS.filter(m => m.tier === t).length), [5, 3, 2]);
+
+// 走路：只加遊戲里程；走滿 300 公尺遇到第一隻，等級看抽到的數字
+s = R.walk(R.newState(), 0.2, mon1140, rolls());
+assert.deepEqual([s.met, R.round1(s.state.game.walkKm)], [[], 0.2]);
+s = R.walk(s.state, 0.2, mon1140, rolls(0.96, 0.5, 0.5));
+assert.deepEqual(s.met, ['lion']);
+assert.equal(R.round1(s.state.game.left * 10), 4); // -0.1 + 0.3 + 0.2
+assert.deepEqual([s.state.game.orderKm, s.state.game.cardKm, s.state.weekKm], [0, 0, 0]);
+assert.deepEqual(R.walk(R.newState(), 0.3, mon1140, rolls(0.75, 0)).met, ['turtle']);
+assert.deepEqual(R.walk(R.newState(), 0.3, mon1140, rolls(0, 0)).met, ['bell']);
+assert.equal(R.walk(R.newState(), 99, mon1140, rolls()).met.length, 5); // 一次最多 5 隻
+
+// 刷卡借還：騎車里程跟走路、接單分開算，這週公里數一起算
+const [gugong, scu, , mrt1] = R.STATIONS;
+assert.equal(R.nearest({ lat: 25.0951, lng: 121.5453 }).station.name, '東吳大學');
+let g = R.giveBack(R.borrow(R.newState(), mrt1, mon1140), scu, new Date(2026, 11, 14, 11, 55), rolls(0, 0, 0, 0, 0, 0));
+assert.deepEqual([g.state.game.cardKm, g.state.game.orderKm, g.state.game.walkKm, g.state.weekKm, g.state.game.ride], [2.4, 0, 0, 2.4, null]);
+assert.deepEqual([g.state.history[0].kind, g.state.history[0].start, g.met.length], ['card', mon1140.getTime(), 3]);
+g = R.complete(g.state, demo[0], mon1140, rolls());
+assert.deepEqual([g.state.game.cardKm, g.state.game.orderKm, g.state.weekKm, g.state.game.day.rides], [2.4, 2.4, 4.8, 2]);
+assert.equal(R.giveBack(R.borrow(R.newState(), scu, mon1140), scu, mon1140, rolls()).state.game.day.rides, 0); // 原站借還不算一趟
+
+// 舊版的紀錄：騎車里程從騎乘紀錄補回來
+assert.equal(R.newGame([{ km: 2.4 }, { km: 2.7 }]).orderKm, 5.1);
+
+// 每日任務：做完才能領、一天領一次、隔天重來
+assert.equal(R.claim(R.newState(), 'rides', mon1140), null);
+const paid = R.claim(g.state, 'rides', mon1140);
+assert.equal(paid.points, g.state.points + 30);
+assert.equal(R.claim(paid, 'rides', mon1140), null);
+assert.equal(R.claim(paid, 'rides', tue), null);
+assert.equal(R.today(paid.game, tue).rides, 0);
+
+// 邀請碼：不能用自己的、亂打的，也只能用一次
+const mine = { ...R.newState(), game: { ...R.newGame(), code: 'ABC234' } };
+assert.equal(R.acceptInvite(mine, 'ABC234'), null);
+assert.equal(R.acceptInvite(mine, '<b>'), null);
+const invited = R.acceptInvite(mine, ' xyz789 ');
+assert.deepEqual([invited.points, invited.game.invitedBy], [50, 'XYZ789']);
+assert.equal(R.acceptInvite(invited, 'QQQ222'), null);
+
+// 抵學分：騎 12 公里＋走 4 公里是 2 小時，抵掉 1.8 小時；示範模式不扣時數
+const sporty = { ...R.newState(), game: { ...R.newGame(), orderKm: 12, walkKm: 4 } };
+const credit = R.applyCredit(sporty, mon1140, 'A1B2C3');
+assert.deepEqual([R.round1(R.creditLeft(credit.game) * 10), credit.vouchers[0].name], [2, '抵 0.1 學分']);
+assert.equal(R.applyCredit(credit, mon1140, 'A1B2C3'), null);
+assert.equal(R.applyCredit({ ...R.newState(), demo: true }, mon1140, 'A1B2C3').game.creditUsed, 0);
+
+// 網頁的走路距離：太不準、原地飄、像坐車的都不算
+const at = (lat, sec, acc = 10) => ({ lat, lng: 121.5, acc, t: sec * 1000 });
+const p0 = at(25, 0);
+assert.deepEqual(R.walkStep(null, p0), { last: p0, km: 0 });
+assert.equal(R.walkStep(p0, at(25.0005, 40, 80)).km, 0);
+assert.equal(R.walkStep(p0, at(25.00005, 40)).last, p0);
+assert.equal(Math.round(R.walkStep(p0, at(25.0005, 40)).km * 1000), 56); // 40 秒走 56 公尺
+assert.equal(R.walkStep(p0, at(25.0005, 5)).km, 0); // 5 秒 56 公尺，是車
+
 console.log('全部通過');

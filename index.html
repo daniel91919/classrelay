@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="下課接力">
 <link rel="apple-touch-icon" href="icon.png">
 <title>下課接力</title>
-<meta name="claude:search" content="下課接力：大學下課尖峰的 YouBike 調度接單 App 示範。看路線上各站可借、可還的車數，接單把車從滿站騎到缺車的站，送達領獎金和運動點數，點數可以換獎品。綠色手機介面，底部有地圖、任務、點數、我的四個分頁，像外送接單 App。">
+<meta name="claude:search" content="下課接力：大學下課尖峰的 YouBike 調度接單 App 示範。看路線上各站可借、可還的車數，接單把車從滿站騎到缺車的站，送達領獎金和運動點數，點數可以換獎品。綠色手機介面，底部有地圖、任務、遊戲、點數、我的五個分頁，像外送接單 App；遊戲分頁走路或騎車會遇到像素風吉祥物。">
 <style>
 :root { --g:#17a05d; --g2:#0f7d47; --gs:#e7f6ee; --red:#e5484d; --org:#f08c00; --pur:#6e56cf; --off:#98a2a0;
   --bg:#f4f6f5; --card:#fff; --tx:#1b2220; --mu:#66706c; --ln:#e2e7e4; }
@@ -80,7 +80,7 @@ p { margin: 6px 0; }
 .hero b { display: block; font-size: 48px; line-height: 1.1; } .hero b small { font-size: 18px; }
 .bar { height: 12px; background: #e6ece9; border-radius: 99px; overflow: hidden; margin: 10px 0 6px; }
 .bar i { display: block; height: 100%; background: var(--g); border-radius: 99px; }
-.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .grid .card { margin: 0; }
 .reward { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; border: 0; text-align: left; }
 .reward .icon { font-size: 30px; } .reward small { color: var(--g2); font-weight: 700; }
 .reward[aria-disabled="true"] { opacity: .5; }
@@ -92,6 +92,28 @@ input[role="switch"]::after { content: ""; position: absolute; top: 3px; left: 3
 input[role="switch"]:checked { background: var(--g); } input[role="switch"]:checked::after { transform: translateX(20px); }
 .rec { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--ln); }
 .rec:last-child { border-bottom: 0; } .nw { white-space: nowrap; } .rec small { display: block; color: var(--mu); }
+
+.primary:disabled { background: #c9d3ce; cursor: default; }
+.mini { border: 0; border-radius: 12px; background: var(--g); color: #fff; font-weight: 700; padding: 9px 14px; white-space: nowrap; }
+.mini:disabled { background: #eef0ef; color: var(--mu); cursor: default; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; background: #e2e8e5; border-radius: 14px; padding: 4px; margin-bottom: 12px; }
+.seg button { border: 0; background: none; border-radius: 11px; padding: 8px; font-weight: 700; color: var(--mu); }
+.seg button[aria-pressed="true"] { background: #fff; color: var(--g2); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.two { grid-template-columns: 1fr 1fr; } .card .stats > div { background: var(--bg); }
+img[src^="m/"] { image-rendering: pixelated; }
+.scene { position: relative; height: 168px; margin: -16px -16px 12px; border-radius: 18px 18px 0 0; overflow: hidden; background: url(m/scene.png) 0 100% / auto 100% repeat-x; image-rendering: pixelated; }
+.scene img { position: absolute; } .scene .pill { position: absolute; left: 12px; top: 12px; background: rgba(255,255,255,.92); color: var(--tx); }
+.quest .bar { height: 8px; margin: 6px 0 4px; }
+.dex { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px 2px; padding: 14px 8px; }
+.dex button { border: 0; background: none; padding: 0; text-align: center; line-height: 1.3; }
+.dex img { width: 100%; max-width: 64px; } .dex b, .dex small { display: block; font-size: 13px; } .dex small { color: var(--mu); }
+.unseen { filter: brightness(0); opacity: .16; }
+.met { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 20px; margin: 10px 0; }
+.met img { display: block; width: 96px; height: 96px; margin: 0 auto 4px; animation: pop .45s cubic-bezier(.3,1.6,.6,1) both; } .met b, .met small { display: block; } .met small { color: var(--mu); margin-top: 2px; }
+@keyframes pop { from { transform: scale(0); } }
+@media (prefers-reduced-motion: reduce) { .met img { animation: none; } }
+.field { flex: 1; min-width: 0; font: inherit; border: 1px solid var(--ln); border-radius: 12px; padding: 9px 12px; background: var(--bg); text-transform: uppercase; }
+.field::placeholder { text-transform: none; }
 
 .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; background: rgba(255,255,255,.96); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-top: 1px solid var(--ln); padding-bottom: env(safe-area-inset-bottom); }
 .tabs div { display: flex; max-width: 440px; margin: 0 auto; }
@@ -107,6 +129,7 @@ input[role="switch"]:checked { background: var(--g); } input[role="switch"]:chec
 <nav class="tabs" aria-label="分頁"><div>
   <button data-act="tab" data-arg="map"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg>地圖</button>
   <button data-act="tab" data-arg="tasks"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v3H9zM8.5 11h7M8.5 15h5"/></svg>任務</button>
+  <button data-act="tab" data-arg="game"><svg viewBox="0 0 24 24"><path d="M7.5 7.5h9a4.5 4.5 0 0 1 4.4 3.6l.9 4.4a2.4 2.4 0 0 1-4.2 2L15.4 15H8.6l-2.2 2.5a2.4 2.4 0 0 1-4.2-2l.9-4.4a4.5 4.5 0 0 1 4.4-3.6zM8.5 9.8v3M7 11.3h3M14.8 10.4h.01M16.8 12.4h.01"/></svg>遊戲</button>
   <button data-act="tab" data-arg="points"><svg viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>點數</button>
   <button data-act="tab" data-arg="me"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c1.2-3.6 4.2-5.5 7.5-5.5s6.3 1.9 7.5 5.5"/></svg>我的</button>
 </div></nav>
@@ -123,13 +146,20 @@ const LOGO = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" heigh
 const CHECK = '<svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 
 let state = load();
+save();
 let live = loadCache();
-let tab = 'map';
+let tab = 'map', mode = 'walk';
 let shown = [];
 
 function load() {
-  try { return { ...R.newState(), ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return R.newState(); }
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
+  const s = { ...R.newState(), ...saved };
+  s.game = { ...R.newGame(s.history), ...saved.game }; // 舊版的紀錄沒有 game
+  s.game.code = s.game.code || newCode();
+  return s;
 }
+function newCode() { return Array.from({ length: 6 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join(''); }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} } // 無痕或內嵌頁可能不給存，照樣能用
 function loadCache() {
   try { const c = JSON.parse(localStorage.getItem(CACHE) || 'null'); if (c && Array.isArray(c.stations)) return { ...c, error: '' }; } catch {}
@@ -150,11 +180,11 @@ async function refresh() {
   } catch {
     live = { ...live, error: live.stations.length ? '抓不到即時資料，先顯示上次的資料' : '抓不到即時資料' };
   }
-  render();
+  if (tab === 'map' || tab === 'tasks') render(); // 別頁用不到車數，也免得打字打到一半被重畫
 }
 
 function render() {
-  document.getElementById('view').innerHTML = { map: viewMap, tasks: viewTasks, points: viewPoints, me: viewMe }[tab]();
+  document.getElementById('view').innerHTML = { map: viewMap, tasks: viewTasks, game: viewGame, points: viewPoints, me: viewMe }[tab]();
   document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.arg === tab ? 'page' : 'false'));
 }
 
@@ -253,15 +283,82 @@ function viewActive() {
   </section>`;
 }
 
-function viewDone(t, mins, bonus) {
+function viewDone({ title, note, km, mins, pay, bonus, met }) {
   return `<div class="center">
   <div class="check">${CHECK}</div>
-  <h2 style="font-size:30px;margin:6px 0">已送達！</h2>
-  <p class="muted">${t.to.name} 多 1 台車可借</p>
-  <section class="card split"><div><small>已入帳</small><b>NT$${t.reward}</b></div><div><small>運動點數</small><b class="green">+${t.points}</b></div></section>
-  <div class="stats"><div>🚲<b> ${t.km}</b><small>公里</small></div><div>🔥<b> ${R.kcal(t.km)}</b><small>大卡</small></div><div>⏱️<b> ${mins}</b><small>分鐘</small></div></div>
+  <h2 style="font-size:30px;margin:6px 0">${title}</h2>
+  <p class="muted">${note}</p>
+  ${pay ? `<section class="card split"><div><small>已入帳</small><b>NT$${pay.reward}</b></div><div><small>運動點數</small><b class="green">+${pay.points}</b></div></section>` : ''}
+  <div class="stats"><div>🚲<b> ${km}</b><small>公里</small></div><div>🔥<b> ${R.kcal(km)}</b><small>大卡</small></div><div>⏱️<b> ${mins}</b><small>分鐘</small></div></div>
   ${bonus ? `<p><span class="pill green">本週騎滿 ${R.GOAL_KM} 公里，加碼 +${bonus} 點！</span></p>` : ''}
-  <button class="primary" data-act="go" data-arg="points">查看點數</button></div>`;
+  ${met.length ? `<section class="card"><b>沿路遇到 ${met.length} 隻吉祥物</b>${metCards(met)}</section>` : ''}
+  <button class="primary" data-act="go" data-arg="${pay ? 'points' : 'game'}">${pay ? '查看點數' : '看圖鑑'}</button></div>`;
+}
+
+const TAG = { 普通: 'ok', 稀有: 'full', 傳說: 'low' };
+const mascot = id => R.MASCOTS.find(m => m.id === id);
+const level = id => Math.min(R.MAX_LEVEL, state.game.bag[id] || 0);
+const km2 = x => (Math.round(x * 100) / 100).toString();
+const far = km => km >= 1 ? `${R.round1(km)} 公里` : `${Math.round(km * 1000)} 公尺`;
+
+function metCards(ids) {
+  return `<div class="met">${[...new Set(ids)].map(id => {
+    const m = mascot(id), n = ids.filter(x => x === id).length;
+    return `<div><img src="m/${id}.png" alt=""><b>${m.name}${n > 1 ? ` ×${n}` : ''}</b><span class="tag ${TAG[m.tier]}">${m.tier}</span>
+      <small>${state.game.bag[id] === n ? '第一次遇到' : `升到 Lv.${level(id)}`}</small></div>`;
+  }).join('')}</div>`;
+}
+
+function viewGame() {
+  const g = state.game, day = R.today(g, new Date()), walking = mode === 'walk';
+  const ahead = g.left / (walking ? 1 : R.RIDE_PACE);
+  const seen = R.MASCOTS.filter(m => level(m.id)).length;
+  return `<h1>遊戲</h1>
+  <div class="seg" role="group" aria-label="模式"><button data-act="mode" data-arg="walk" aria-pressed="${walking}">走路</button><button data-act="mode" data-arg="ride" aria-pressed="${!walking}">騎車</button></div>
+  <section class="card">
+    <div class="scene"><span class="pill">再${walking ? '走' : '騎'}約 ${Math.max(10, Math.round(ahead * 100) * 10)} 公尺會遇到下一隻</span>
+      <img src="m/${walking ? 'walker' : 'rider'}.png" alt="" style="left:24px;${walking ? 'bottom:42px;height:64px' : 'bottom:10px;height:68px'}">
+      <img src="m/marker.png" alt="" style="height:44px;bottom:${walking ? 46 : 22}px;left:calc(108px + (100% - 156px) * ${Math.min(1, g.left / 0.7).toFixed(2)})"></div>
+    ${walking ? walkPanel(g, day) : ridePanel(g, day)}
+  </section>
+  <h2>每日任務</h2>
+  <section class="card">${R.QUESTS.map(q => {
+    const n = Math.min(day[q.id], q.goal), got = day.claimed.includes(q.id);
+    return `<div class="rec quest"><div class="grow"><b>${q.name}</b>
+      <div class="bar" role="progressbar" aria-label="${q.name}" aria-valuemin="0" aria-valuemax="${q.goal}" aria-valuenow="${n}"><i style="width:${n / q.goal * 100}%"></i></div>
+      <small>${km2(n)} / ${q.goal} ${q.unit}</small></div>
+      <button class="mini" style="align-self:center" data-act="claim" data-arg="${q.id}" ${n >= q.goal && !got ? '' : 'disabled'}>${got ? '已領取' : n >= q.goal ? `領 ${q.points} 點` : `${q.points} 點`}</button></div>`;
+  }).join('')}</section>
+  <h2>圖鑑 ${seen} / ${R.MASCOTS.length}</h2>
+  <section class="card dex">${R.MASCOTS.map(m => `<button data-act="mascot" data-arg="${m.id}"><img class="${level(m.id) ? '' : 'unseen'}" src="m/${m.id}.png" alt="">
+    <b>${level(m.id) ? m.name : '？？？'}</b><small>${level(m.id) ? `Lv.${level(m.id)}` : m.tier}</small></button>`).join('')}</section>`;
+}
+
+function walkPanel(g, day) {
+  return `<div class="stats two"><div><small>今天走路</small><b>${km2(day.walk)} 公里</b></div><div><small>遊戲里程（只算走路）</small><b>${km2(g.walkKm)} 公里</b></div></div>
+    ${state.demo ? '<button class="primary" data-act="fakeWalk">模擬走 500 公尺</button>' : `<button class="primary" data-act="walk">${watch === null ? '開始走路' : '停止'}</button>`}
+    <p class="muted small center">${state.demo ? '示範模式：按一下就當走了 500 公尺' : '要開著這個畫面才算得到。過馬路時先別看手機。'}</p>`;
+}
+
+function ridePanel(g, day) {
+  const from = g.ride && R.STATIONS.find(s => s.sno === g.ride.sno);
+  const action = state.active ? '<button class="primary" data-act="tab" data-arg="tasks">接單進行中，去看任務</button>'
+    : from ? `<p class="center"><b>${hm(new Date(g.ride.at))}</b> 在 <b>${from.name}</b> 借車</p><button class="primary" data-act="giveBack">刷卡還車</button>`
+    : '<button class="primary" data-act="borrow">刷卡借車</button>';
+  return `<div class="stats two"><div><small>今天騎車</small><b>${day.rides} 趟</b></div><div><small>騎車里程</small><b>${R.round1(g.orderKm + g.cardKm)} 公里</b><small>接單 ${g.orderKm}｜刷卡 ${g.cardKm}</small></div></div>
+    ${action}
+    <p class="muted small center">騎車時收好手機，還車後再看遇到誰。<br>邊騎邊滑手機會罰 300 到 1,200 元。</p>
+    <p class="muted small center">正式上線後會直接讀 YouBike 的借還紀錄，現在用按鈕模擬。</p>`;
+}
+
+function viewMascot(m) {
+  const n = state.game.bag[m.id] || 0;
+  return `<button class="close" data-act="close" aria-label="關閉">×</button><div class="center">
+    <img class="${n ? '' : 'unseen'}" src="m/${m.id}.png" alt="" width="192" height="192">
+    <h2 style="margin:8px 0">${n ? m.name : '還沒遇到'}</h2>
+    <p><span class="tag ${TAG[m.tier]}">${m.tier}</span>${n ? ` <b>Lv.${level(m.id)}</b>` : ''}</p>
+    <p>${n ? `「${m.line}」` : `遇到吉祥物時，大約 100 次有 ${R.TIERS[m.tier]} 次是${m.tier}`}</p>
+    ${n ? `<p class="muted small">遇到過 ${n} 次${level(m.id) < R.MAX_LEVEL ? '，再遇到會升級' : '，已經最高級'}</p>` : ''}</div>`;
 }
 
 function viewPoints() {
@@ -270,7 +367,7 @@ function viewPoints() {
   return `<h1>運動點數</h1>
   <section class="card hero"><small>我的點數</small><b>${state.points}<small> 點</small></b><small>錢包 NT$${state.wallet}</small></section>
   <section class="card">
-    <div class="row between"><b>本週運動達標</b><span><b>${wk}</b> / ${R.GOAL_KM} 公里</span></div>
+    <div class="row between"><b>本週騎車達標</b><span><b>${wk}</b> / ${R.GOAL_KM} 公里</span></div>
     <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="${R.GOAL_KM}" aria-valuenow="${wk}"><i style="width:${Math.min(100, wk / R.GOAL_KM * 100)}%"></i></div>
     <p class="green small">${done ? `本週已達標，加碼 +${R.GOAL_BONUS} 點拿到了` : `再騎 ${R.round1(R.GOAL_KM - wk)} 公里，加碼 +${R.GOAL_BONUS} 點`}</p>
   </section>
@@ -282,19 +379,45 @@ function viewPoints() {
 
 function viewMe() {
   const day = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${hm(d)}`; };
+  const g = state.game, hours = Math.max(0, R.creditLeft(g)), enough = hours >= R.CREDIT_HOURS;
   return `<h1>我的</h1>
   <section class="card split"><div><small>錢包</small><b>NT$${state.wallet}</b></div><div><small>點數</small><b>${state.points}</b></div></section>
+  <h2>里程</h2>
+  <section class="card split"><div><small>騎車里程</small><b>${R.round1(g.orderKm + g.cardKm)}</b><small>公里｜接單 ${g.orderKm}、刷卡 ${g.cardKm}</small></div><div><small>遊戲里程</small><b>${km2(g.walkKm)}</b><small>公里｜只算走路</small></div></section>
+  <h2>東吳學生抵學分專區</h2>
+  <section class="card">
+    <div class="row between"><b>運動時數</b><span><b>${km2(hours)}</b> / ${R.CREDIT_HOURS} 小時</span></div>
+    <div class="bar" role="progressbar" aria-label="運動時數" aria-valuemin="0" aria-valuemax="${R.CREDIT_HOURS}" aria-valuenow="${Math.min(hours, R.CREDIT_HOURS)}"><i style="width:${Math.min(100, hours / R.CREDIT_HOURS * 100)}%"></i></div>
+    <p class="green small">騎車和走路都算，每滿 ${R.CREDIT_HOURS} 小時抵 0.1 學分</p>
+    <button class="primary" data-act="credit" ${enough || state.demo ? '' : 'disabled'}>申請抵 0.1 學分</button>
+    <p class="muted small">這是報告的構想，東吳還沒有這個制度。時數照「上課滿 18 小時 1 學分」換算。</p>
+  </section>
+  <h2>邀請好友</h2>
+  <section class="card">
+    <div class="row between"><span><small class="muted">我的邀請碼</small><br><b style="font:800 24px/1.2 ui-monospace,Menlo,monospace;letter-spacing:3px">${g.code}</b></span><button class="mini" data-act="invite">分享連結</button></div>
+    ${g.invitedBy ? `<p class="green small">已經用 ${g.invitedBy} 的邀請碼拿到 ${R.INVITE_POINTS} 點</p>`
+      : `<form class="row" id="friend" style="margin-top:12px"><input class="field" name="code" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="輸入好友的邀請碼" aria-label="好友的邀請碼"><button class="mini">領 ${R.INVITE_POINTS} 點</button></form>`}
+    <p class="muted small">朋友用你的碼加入就有 ${R.INVITE_POINTS} 點。你的那一份要等正式上線才會加，現在還沒有伺服器記錄誰邀了誰。</p>
+  </section>
+  <h2>設定</h2>
   <section class="card"><label class="switch-row"><span><b>示範模式</b><small>用模擬的下課尖峰，送達時也不檢查定位。上台展示用。</small></span>
     <input type="checkbox" role="switch" id="demo" ${state.demo ? 'checked' : ''}></label></section>
   <h2>騎乘紀錄</h2>
-  <section class="card">${state.history.length ? state.history.map(h => `<div class="rec"><span><span class="nw">${h.from}</span> → <span class="nw">${h.to}</span><small>${day(h.time)}｜${h.km} 公里</small></span><b class="green">+NT$${h.reward}</b></div>`).join('') : '<p class="muted">還沒有紀錄</p>'}</section>
+  <section class="card">${state.history.length ? state.history.map(h => `<div class="rec"><span><span class="nw">${h.from}</span> → <span class="nw">${h.to}</span><small>${h.start ? `${day(h.start)} 借，${hm(new Date(h.time))} 還` : day(h.time)}｜${h.km} 公里</small></span>${h.kind === 'card' ? '<b class="muted">刷卡</b>' : `<b class="green nw">+NT$${h.reward}</b>`}</div>`).join('') : '<p class="muted">還沒有紀錄</p>'}</section>
   <h2>兌換紀錄</h2>
-  <section class="card">${state.vouchers.length ? state.vouchers.map(v => `<div class="rec"><span>${v.icon || ''} ${v.name}<small>${day(v.time)}｜兌換碼 ${v.code}</small></span><b>−${v.cost} 點</b></div>`).join('') : '<p class="muted">還沒有兌換</p>'}</section>
+  <section class="card">${state.vouchers.length ? state.vouchers.map(v => `<div class="rec"><span>${v.icon || ''} ${v.name}<small>${day(v.time)}｜兌換碼 ${v.code}</small></span>${v.cost ? `<b class="nw">−${v.cost} 點</b>` : ''}</div>`).join('') : '<p class="muted">還沒有兌換</p>'}</section>
   <button class="ghost danger" data-act="reset">清除所有紀錄</button>
   <p class="muted small">資料來源：臺北市 YouBike 2.0 即時資料，每分鐘更新。錢和獎品都是示範，不會真的發；紀錄只存在這支手機。<br>人本交通課期末報告，學生自製，不是官方 App。</p>`;
 }
 
-function openSheet(html) { document.getElementById('panel').innerHTML = html; document.getElementById('sheet').hidden = false; }
+function viewVoucher(v, title, note) {
+  return `<button class="close" data-act="close" aria-label="關閉">×</button><div class="center">
+    <p style="font-size:56px;margin:8px 0">${v.icon}</p><h2>${title}</h2>
+    <p class="code">${v.code}</p><p class="muted small">${note}</p>
+    <button class="primary" data-act="close">好</button></div>`;
+}
+
+function openSheet(html) { document.getElementById('toast').hidden = true; document.getElementById('panel').innerHTML = html; document.getElementById('sheet').hidden = false; }
 function closeSheet() { document.getElementById('sheet').hidden = true; }
 // 內嵌頁（例如 Claude 的預覽頁）會擋掉 confirm()，所以確認框自己畫
 let pending = null;
@@ -321,7 +444,40 @@ function locate() {
   });
 }
 let busy = false;
-const code = () => Array.from({ length: 6 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');
+async function whereAmI(why) {
+  if (busy) return null;
+  busy = true;
+  toast('正在確認你的位置…');
+  try { const p = await locate(); return { lat: p.coords.latitude, lng: p.coords.longitude }; }
+  catch { toast(`要允許定位才能${why}，或到「我的」打開示範模式`); return null; }
+  finally { busy = false; }
+}
+// 你在哪一站：示範模式直接給一站，平常要在某一站 150 公尺內
+async function atStation(demoSno) {
+  if (state.demo) return R.STATIONS.find(s => s.sno === demoSno);
+  const here = await whereAmI('知道你在哪一站');
+  if (!here) return null;
+  const n = R.nearest(here);
+  if (n.km <= R.ARRIVE_KM) return n.station;
+  toast(`離最近的${n.station.name}還有 ${far(n.km)}`);
+  return null;
+}
+
+let watch = null, lastFix = null, wake = null;
+function stopWalk() {
+  if (watch !== null) navigator.geolocation.clearWatch(watch);
+  if (wake) wake.release();
+  watch = lastFix = wake = null;
+}
+function walked(km) {
+  const r = R.walk(state, km, new Date());
+  state = r.state; save();
+  if (tab === 'game') render();
+  if (!r.met.length) return;
+  if (!document.getElementById('sheet').hidden) return toast(`走路遇到 ${r.met.map(id => mascot(id).name).join('、')}`);
+  openSheet(`<div class="center"><h2 style="font-size:26px;margin:6px 0">走路遇到 ${r.met.length} 隻！</h2>${metCards(r.met)}
+    <p>「${mascot(r.met[0]).line}」</p><button class="primary" data-act="close">收進圖鑑</button></div>`);
+}
 
 const actions = {
   tab(arg) { tab = arg; render(); scrollTo(0, 0); },
@@ -330,6 +486,7 @@ const actions = {
   open(id) { const t = shown.find(x => x.id === id); if (t) openSheet(viewDetail(t)); },
   accept(id) {
     if (state.active) return toast('先完成手上這一單');
+    if (state.game.ride) return toast('先到「遊戲」把手上的車還掉');
     const t = shown.find(x => x.id === id);
     if (!t) return;
     state.active = { task: t, acceptedAt: Date.now() };
@@ -344,35 +501,93 @@ const actions = {
     if (!state.active || busy) return;
     const t = state.active.task;
     if (!state.demo) {
-      toast('正在確認你的位置…');
-      busy = true;
-      let pos;
-      try { pos = await locate(); } catch { return toast('要允許定位才能確認送達，或到「我的」打開示範模式'); } finally { busy = false; }
-      const d = R.distKm({ lat: pos.coords.latitude, lng: pos.coords.longitude }, t.to);
-      if (d > R.ARRIVE_KM) return toast(`你離${t.to.name}還有 ${Math.round(d * 1000)} 公尺`);
-      if (!state.active) return;
+      const here = await whereAmI('確認送達');
+      if (!here || !state.active) return;
+      const d = R.distKm(here, t.to);
+      if (d > R.ARRIVE_KM) return toast(`你離${t.to.name}還有 ${far(d)}`);
     }
     const mins = Math.max(1, Math.round((Date.now() - state.active.acceptedAt) / 60000));
     const r = R.complete(state, t, new Date());
     state = r.state; save(); render();
-    openSheet(viewDone(t, mins, r.bonus));
+    openSheet(viewDone({ title: '已送達！', note: `${t.to.name} 多 1 台車可借`, km: t.km, mins, pay: t, bonus: r.bonus, met: r.met }));
+  },
+  mode(arg) { mode = arg; render(); },
+  async borrow() {
+    const s = await atStation('500104107');
+    if (!s || state.game.ride || state.active) return;
+    state = R.borrow(state, s, new Date()); save(); render();
+    toast(`在${s.name}借車了，路上小心`);
+  },
+  async giveBack() {
+    const s = await atStation('500104142');
+    if (!s || !state.game.ride) return;
+    const mins = Math.max(1, Math.round((Date.now() - state.game.ride.at) / 60000));
+    const r = R.giveBack(state, s, new Date());
+    state = r.state; save(); render();
+    const h = state.history[0];
+    openSheet(viewDone({ title: '還車了！', note: `${h.from} → ${h.to}`, km: h.km, mins, bonus: r.bonus, met: r.met }));
+  },
+  walk() {
+    if (watch !== null) { stopWalk(); return render(); }
+    if (!navigator.geolocation) return toast('這個瀏覽器不能定位');
+    watch = navigator.geolocation.watchPosition(p => {
+      const r = R.walkStep(lastFix, { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy, t: p.timestamp });
+      lastFix = r.last;
+      if (r.km) walked(r.km);
+    }, e => {
+      if (e.code !== 1) return; // 暫時收不到訊號，繼續等
+      stopWalk(); render(); toast('要允許定位才能算走了多遠，或到「我的」打開示範模式');
+    }, { enableHighAccuracy: true, maximumAge: 5000 });
+    // 螢幕關掉就收不到定位，走路時先讓它亮著
+    navigator.wakeLock?.request('screen').then(w => { if (watch === null) w.release(); else wake = w; }, () => {});
+    render();
+  },
+  fakeWalk() { walked(0.5); },
+  claim(id) {
+    const next = R.claim(state, id, new Date());
+    if (!next) return;
+    toast(`拿到 ${next.points - state.points} 點`);
+    state = next; save(); render();
+  },
+  mascot(id) { openSheet(viewMascot(mascot(id))); },
+  credit() {
+    ask('用運動時數申請抵 0.1 學分？', '申請', () => {
+      const next = R.applyCredit(state, new Date(), newCode());
+      if (!next) return;
+      state = next; save(); render();
+      openSheet(viewVoucher(state.vouchers[0], '抵 0.1 學分 申請單', '構想示範，東吳還沒有這個制度'));
+    });
+  },
+  async invite() {
+    const url = `${location.origin}${location.pathname}?invite=${state.game.code}`;
+    const text = `一起玩下課接力！用我的邀請碼 ${state.game.code} 加入就有 ${R.INVITE_POINTS} 點`;
+    try {
+      if (navigator.share) return await navigator.share({ title: '下課接力', text, url });
+      await navigator.clipboard.writeText(`${text}\n${url}`);
+      toast('連結複製好了，貼給朋友就可以');
+    } catch (e) { if (e.name !== 'AbortError') toast(`把這個碼給朋友：${state.game.code}`); }
+  },
+  useCode(text) {
+    const next = R.acceptInvite(state, text);
+    if (!next) return toast('這個邀請碼不能用，檢查一下有沒有打錯');
+    state = next; save(); render(); toast(`拿到 ${R.INVITE_POINTS} 點，謝謝你的朋友`);
   },
   redeem(id) {
     const reward = R.REWARDS.find(x => x.id === id);
     if (state.points < reward.cost) return toast(`還差 ${reward.cost - state.points} 點`);
     ask(`用 ${reward.cost} 點換「${reward.name}」？`, '兌換', () => {
-      const next = R.redeem(state, reward, new Date(), code());
+      const next = R.redeem(state, reward, new Date(), newCode());
       if (!next) return;
       state = next; save(); render();
-      const v = state.vouchers[0];
-      openSheet(`<button class="close" data-act="close" aria-label="關閉">×</button><div class="center">
-        <p style="font-size:56px;margin:8px 0">${v.icon}</p><h2>${v.name} 兌換券</h2>
-        <p class="code">${v.code}</p><p class="muted small">示範用，不能真的兌換</p>
-        <button class="primary" data-act="close">好</button></div>`);
+      openSheet(viewVoucher(state.vouchers[0], `${reward.name} 兌換券`, '示範用，不能真的兌換'));
     });
   },
   reset() {
-    ask('清除錢包、點數和所有紀錄？', '清除', () => { state = { ...R.newState(), demo: state.demo }; save(); render(); }, true);
+    ask('清除錢包、點數、吉祥物和所有紀錄？', '清除', () => {
+      const { code, invitedBy } = state.game;
+      stopWalk();
+      state = { ...R.newState(), demo: state.demo, game: { ...R.newGame(), code, invitedBy } }; save(); render();
+    }, true);
   },
 };
 
@@ -384,7 +599,12 @@ document.addEventListener('click', e => {
 document.addEventListener('change', e => {
   if (e.target.id !== 'demo') return;
   state.demo = e.target.checked; save();
+  stopWalk(); render();
   toast(state.demo ? '示範模式開了：地圖改用模擬的下課尖峰' : '示範模式關了：回到即時資料');
+});
+document.addEventListener('submit', e => {
+  if (e.target.id !== 'friend') return;
+  e.preventDefault(); actions.useCode(e.target.elements.code.value);
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
@@ -392,6 +612,13 @@ setInterval(() => { if (document.visibilityState === 'visible') refresh(); }, 60
 
 render();
 refresh();
+
+// 從朋友的邀請連結進來
+const invite = new URLSearchParams(location.search).get('invite');
+if (invite) {
+  history.replaceState(null, '', location.pathname);
+  if (R.acceptInvite(state, invite)) ask(`朋友邀請你一起玩，領 ${R.INVITE_POINTS} 點？`, '領點數', () => actions.useCode(invite));
+}
 </script>
 </body>
 </html>
